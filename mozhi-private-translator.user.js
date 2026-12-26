@@ -3,7 +3,7 @@
 // @namespace    local.privacy
 // @version      2.0
 // @description  Private translator using the Mozhi API (DuckDuckGo by default). No tracking, no cookies, with optional personal data redaction.
-// @author       you
+// @author       Daskashk
 // @grant        GM_registerMenuCommand
 // @grant        GM_xmlhttpRequest
 // @grant        GM_setClipboard
