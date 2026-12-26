@@ -2,7 +2,7 @@
 // @name         Mozhi Private Translator
 // @namespace    local.privacy
 // @version      2.0
-// @description  Traductor privado usando la API de Mozhi (DuckDuckGo por defecto). Sin rastreo, sin cookies, con ofuscación opcional de datos personales.
+// @description  Private translator using the Mozhi API (DuckDuckGo by default). No tracking, no cookies, with optional personal data redaction.
 // @author       you
 // @grant        GM_registerMenuCommand
 // @grant        GM_xmlhttpRequest
@@ -17,11 +17,11 @@
 (function () {
     'use strict';
 
-    // Evita ejecución en iframes (privacidad + menos superficie)
+    // Avoid running inside iframes (privacy + smaller attack surface)
     if (window.self !== window.top) return;
 
     // ------------------------------------------------------------------
-    // CONFIGURACIÓN (todo local, sin secretos de terceros)
+    // SETTINGS (all local, no third-party secrets)
     // ------------------------------------------------------------------
     const DEFAULTS = {
         instance:      'https://mozhi.pussthecat.org',
@@ -32,8 +32,8 @@
         timeout:       15000,
         toastDuration: 6000,
         cacheMax:      50,
-        redactPII:     true,   // ofusca emails/IPs/tarjetas/IBAN antes de enviar
-        stripTracking: true    // no envía cookies/referer (anonymous)
+        redactPII:     true,   // redacts emails/IPs/cards/IBANs before sending
+        stripTracking: true    // does not send cookies/referer (anonymous)
     };
 
     function loadSettings() {
@@ -44,19 +44,19 @@
     let settings = loadSettings();
 
     // ------------------------------------------------------------------
-    // OFUSCACIÓN REVERSIBLE DE DATOS PERSONALES
-    // Se sustituyen por tokens únicos, se traduce, y se restauran.
+    // REVERSIBLE REDACTION OF PERSONAL DATA
+    // Replaced with unique tokens, translated, then restored.
     // ------------------------------------------------------------------
     const PII_PATTERNS = [
         // email
         { re: /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, tag: 'EM' },
         // IPv4
         { re: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g, tag: 'IP' },
-        // tarjeta de crédito (4 grupos de 4)
+        // credit card (4 groups of 4)
         { re: /\b(?:\d[ -]?){13,19}\b/g, tag: 'CC' },
         // IBAN
         { re: /\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/gi, tag: 'IB' },
-        // teléfono internacional
+        // international phone number
         { re: /\+\d[\d\s().-]{6,}\d/g, tag: 'PH' }
     ];
 
@@ -85,7 +85,7 @@
     }
 
     // ------------------------------------------------------------------
-    // CACHÉ EN RAM (no persistente)
+    // IN-MEMORY CACHE (non-persistent)
     // ------------------------------------------------------------------
     const cache = new Map();
     function cacheGet(k) {
@@ -101,7 +101,7 @@
     }
 
     // ------------------------------------------------------------------
-    // TOAST (sin listeners innecesarios, se elimina al cerrar)
+    // TOAST (no unnecessary listeners, hidden on close)
     // ------------------------------------------------------------------
     let toastEl = null, toastTimer = null;
 
@@ -140,7 +140,7 @@
 
         const copy = document.createElement('button');
         copy.dataset.role = 'copy';
-        copy.textContent = '📋 Copiar';
+        copy.textContent = '📋 Copy';
         Object.assign(copy.style, {
             background: '#444', border: '1px solid #555', color: '#fff',
             padding: '5px 10px', borderRadius: '4px', cursor: 'pointer',
@@ -172,7 +172,7 @@
             copyBtn.onclick = () => {
                 try { GM_setClipboard(bodyText); } catch (e) {}
                 copyBtn.textContent = '✅ OK';
-                setTimeout(() => { copyBtn.textContent = '📋 Copiar'; }, 1500);
+                setTimeout(() => { copyBtn.textContent = '📋 Copy'; }, 1500);
             };
         } else {
             bodyNode.style.display = 'none';
@@ -187,7 +187,7 @@
     }
 
     // ------------------------------------------------------------------
-    // UTILIDADES
+    // UTILITIES
     // ------------------------------------------------------------------
     function getSelectedText() {
         try { return (window.getSelection() || '').toString().trim(); }
@@ -201,7 +201,7 @@
     }
 
     // ------------------------------------------------------------------
-    // PETICIÓN A MOZHI (GET /api/translate)
+    // MOZHI REQUEST (GET /api/translate)
     // ------------------------------------------------------------------
     let activeRequest = null;
 
@@ -222,13 +222,13 @@
         const engine = engineOverride || settings.engine;
         const cacheKey = `${settings.instance}|${engine}|${settings.fromLang}|${settings.toLang}|${text}`;
         const cached = cacheGet(cacheKey);
-        if (cached) { showToast('⚡ Caché', cached, 'success'); return; }
+        if (cached) { showToast('⚡ Cache', cached, 'success'); return; }
 
-        // Ofuscación antes de salir de la máquina
+        // Redaction before leaving the machine
         const { text: redacted, map } = redactText(text);
 
         if (activeRequest) { try { activeRequest.abort(); } catch (e) {} activeRequest = null; }
-        showToast('⏳ Traduciendo...', null, 'info');
+        showToast('⏳ Translating...', null, 'info');
 
         const url = buildUrl(redacted, engine);
         console.log('[Mozhi] →', { url: url.split('?')[0], engine });
@@ -236,7 +236,7 @@
         activeRequest = GM_xmlhttpRequest({
             method: 'GET',
             url,
-            // anonymous: no envía cookies ni Referer → más privacidad
+            // anonymous: does not send cookies or Referer → more privacy
             anonymous: settings.stripTracking,
             headers: { 'Accept': 'application/json' },
             timeout: settings.timeout,
@@ -245,7 +245,7 @@
                 activeRequest = null;
                 if (res.status < 200 || res.status >= 300) {
                     if (settings.fallbackEngine && settings.fallbackEngine !== engine) {
-                        showToast('⚠️ Reintentando con respaldo...', null, 'warning');
+                        showToast('⚠️ Retrying with fallback...', null, 'warning');
                         translateText(text, settings.fallbackEngine);
                     } else {
                         showToast(`⚠️ HTTP ${res.status}`, (res.responseText || '').slice(0, 300), 'error');
@@ -256,46 +256,46 @@
                 let data;
                 try { data = JSON.parse(res.responseText); }
                 catch (e) {
-                    showToast('⚠️ Respuesta no JSON', (res.responseText || '').slice(0, 300), 'error');
+                    showToast('⚠️ Non-JSON response', (res.responseText || '').slice(0, 300), 'error');
                     return;
                 }
 
-                // Campo real de la API: "translated-text" (con guion)
+                // Actual API field: "translated-text" (with a hyphen)
                 let out = data['translated-text'];
                 if (Array.isArray(out)) out = out.map(x => x['translated-text'] || '').join('\n');
 
                 if (!out || !out.trim()) {
-                    showToast('⚠️ Respuesta vacía',
+                    showToast('⚠️ Empty response',
                         `engine: ${data.engine || engine}\ndetected: ${data.detected || '?'}`, 'warning');
                     return;
                 }
 
-                // Restaurar datos ofuscados
+                // Restore redacted data
                 const final = restoreText(out.trim(), map);
                 cacheSet(cacheKey, final);
-                showToast('✅ Traducción', final, 'success');
+                showToast('✅ Translation', final, 'success');
             },
             onerror: (e) => {
                 activeRequest = null;
                 console.error('[Mozhi] Network:', e);
-                showToast('🚫 Error de conexión', 'No se pudo contactar con la instancia.', 'error');
+                showToast('🚫 Connection error', 'Could not reach the instance.', 'error');
                 if (settings.fallbackEngine && settings.fallbackEngine !== engine) {
                     translateText(text, settings.fallbackEngine);
                 }
             },
             ontimeout: () => {
                 activeRequest = null;
-                showToast('⏱️ Timeout', 'Reintentando con respaldo...', 'warning');
+                showToast('⏱️ Timeout', 'Retrying with fallback...', 'warning');
                 if (settings.fallbackEngine && settings.fallbackEngine !== engine) {
                     translateText(text, settings.fallbackEngine);
                 }
             },
-            onabort: () => { console.log('[Mozhi] Petición abortada'); }
+            onabort: () => { console.log('[Mozhi] Request aborted'); }
         });
     }
 
     // ------------------------------------------------------------------
-    // PANEL DE CONFIGURACIÓN
+    // SETTINGS PANEL
     // ------------------------------------------------------------------
     function openSettingsPanel() {
         const prev = document.getElementById('mozhi-settings');
@@ -319,7 +319,7 @@
         });
 
         const h = document.createElement('h3');
-        h.textContent = '⚙️ Configuración de Mozhi';
+        h.textContent = '⚙️ Mozhi Settings';
         Object.assign(h.style, { margin: '0 0 15px 0', fontSize: '16px' });
         panel.appendChild(h);
 
@@ -339,20 +339,20 @@
             return input;
         }
 
-        const instanceIn   = field('Instancia Mozhi (base URL)', Object.assign(document.createElement('input'), { type: 'text', value: settings.instance }));
+        const instanceIn   = field('Mozhi instance (base URL)', Object.assign(document.createElement('input'), { type: 'text', value: settings.instance }));
         const engineIn     = field('Engine (duckduckgo, mymemory, google...)', Object.assign(document.createElement('input'), { type: 'text', value: settings.engine }));
-        const fallbackIn   = field('Engine de respaldo', Object.assign(document.createElement('input'), { type: 'text', value: settings.fallbackEngine }));
-        const fromIn       = field('Idioma origen (auto = detectar)', Object.assign(document.createElement('input'), { type: 'text', value: settings.fromLang }));
-        const toIn         = field('Idioma destino (código)', Object.assign(document.createElement('input'), { type: 'text', value: settings.toLang }));
+        const fallbackIn   = field('Fallback engine', Object.assign(document.createElement('input'), { type: 'text', value: settings.fallbackEngine }));
+        const fromIn       = field('Source language (auto = detect)', Object.assign(document.createElement('input'), { type: 'text', value: settings.fromLang }));
+        const toIn         = field('Target language (code)', Object.assign(document.createElement('input'), { type: 'text', value: settings.toLang }));
         const timeoutIn    = field('Timeout (ms)', Object.assign(document.createElement('input'), { type: 'number', value: settings.timeout }));
 
         const redactCb = Object.assign(document.createElement('input'), { type: 'checkbox' });
         redactCb.checked = settings.redactPII;
-        field('Ofuscar datos personales (email, IP, tarjeta, IBAN, teléfono)', redactCb);
+        field('Redact personal data (email, IP, card, IBAN, phone)', redactCb);
 
         const trackCb = Object.assign(document.createElement('input'), { type: 'checkbox' });
         trackCb.checked = settings.stripTracking;
-        field('No enviar cookies ni Referer (anonymous)', trackCb);
+        field('Do not send cookies or Referer (anonymous)', trackCb);
 
         const btns = document.createElement('div');
         Object.assign(btns.style, { display: 'flex', gap: '8px', marginTop: '15px', justifyContent: 'flex-end' });
@@ -367,10 +367,10 @@
             return b;
         }
 
-        const testBtn   = mkBtn('🧪 Probar', '#1565c0');
+        const testBtn   = mkBtn('🧪 Test',  '#1565c0');
         const resetBtn  = mkBtn('↺ Reset',   '#555');
-        const cancelBtn = mkBtn('Cancelar',  '#444');
-        const saveBtn   = mkBtn('Guardar',   '#2e7d32');
+        const cancelBtn = mkBtn('Cancel',    '#444');
+        const saveBtn   = mkBtn('Save',      '#2e7d32');
 
         function readForm() {
             return {
@@ -389,7 +389,7 @@
             const ns = readForm();
             const old = settings;
             settings = ns;
-            showToast('🧪 Probando...', ns.instance, 'info');
+            showToast('🧪 Testing...', ns.instance, 'info');
             GM_xmlhttpRequest({
                 method: 'GET',
                 url: buildUrl('hello', ns.engine),
@@ -402,17 +402,17 @@
                         try {
                             const d = JSON.parse(res.responseText);
                             const c = d['translated-text'];
-                            showToast('✅ Instancia OK',
-                                c ? `Resultado: ${c.slice(0, 200)}` : 'HTTP OK sin contenido',
+                            showToast('✅ Instance OK',
+                                c ? `Result: ${c.slice(0, 200)}` : 'HTTP OK, no content',
                                 'success');
                         } catch (e) {
-                            showToast('⚠️ HTTP OK, JSON inválido', (res.responseText || '').slice(0, 200), 'warning');
+                            showToast('⚠️ HTTP OK, invalid JSON', (res.responseText || '').slice(0, 200), 'warning');
                         }
                     } else {
                         showToast(`⚠️ HTTP ${res.status}`, (res.responseText || '').slice(0, 300), 'error');
                     }
                 },
-                onerror: (e) => { settings = old; showToast('🚫 Error de red', String(e), 'error'); },
+                onerror: (e) => { settings = old; showToast('🚫 Network error', String(e), 'error'); },
                 ontimeout: () => { settings = old; showToast('⏱️ Timeout', null, 'warning'); }
             });
         };
@@ -421,14 +421,14 @@
             const ns = readForm();
             for (const k in ns) GM_setValue(k, ns[k]);
             settings = ns;
-            showToast('✅ Configuración guardada', `Instancia: ${settings.instance}`, 'success');
+            showToast('✅ Settings saved', `Instance: ${settings.instance}`, 'success');
             overlay.remove();
         };
         resetBtn.onclick = () => {
             for (const k in DEFAULTS) GM_setValue(k, DEFAULTS[k]);
             settings = { ...DEFAULTS };
             overlay.remove();
-            showToast('↺ Restablecido a DuckDuckGo + puussthecat', null, 'info');
+            showToast('↺ Reset to DuckDuckGo + puussthecat', null, 'info');
         };
         cancelBtn.onclick = () => overlay.remove();
 
@@ -439,36 +439,36 @@
     }
 
     // ------------------------------------------------------------------
-    // MENÚ
+    // MENU
     // ------------------------------------------------------------------
     function initMenu() {
-        GM_registerMenuCommand('🌐 Traducir selección', () => {
+        GM_registerMenuCommand('🌐 Translate selection', () => {
             const t = getSelectedText();
             if (t) translateText(t);
-            else showToast('Selecciona texto primero', null, 'warning');
+            else showToast('Select text first', null, 'warning');
         });
-        GM_registerMenuCommand('⚙️ Configurar Mozhi', openSettingsPanel);
-        GM_registerMenuCommand('🗑️ Limpiar caché', () => {
+        GM_registerMenuCommand('⚙️ Configure Mozhi', openSettingsPanel);
+        GM_registerMenuCommand('🗑️ Clear cache', () => {
             const n = cache.size;
             cache.clear();
-            showToast('Caché limpiada', `${n} entradas eliminadas.`, 'info');
+            showToast('Cache cleared', `${n} entries removed.`, 'info');
         });
-        GM_registerMenuCommand('📊 Info de configuración', () => {
-            showToast('Configuración',
-                `Instancia : ${settings.instance}\n` +
+        GM_registerMenuCommand('📊 Configuration info', () => {
+            showToast('Configuration',
+                `Instance  : ${settings.instance}\n` +
                 `Engine    : ${settings.engine}\n` +
-                `Respaldo  : ${settings.fallbackEngine || '(ninguno)'}\n` +
-                `Origen    : ${settings.fromLang}\n` +
-                `Destino   : ${settings.toLang}\n` +
-                `Ofuscar   : ${settings.redactPII ? 'sí' : 'no'}\n` +
-                `Anónimo   : ${settings.stripTracking ? 'sí' : 'no'}\n` +
-                `Caché     : ${cache.size}/${settings.cacheMax}`,
+                `Fallback  : ${settings.fallbackEngine || '(none)'}\n` +
+                `Source    : ${settings.fromLang}\n` +
+                `Target    : ${settings.toLang}\n` +
+                `Redact    : ${settings.redactPII ? 'yes' : 'no'}\n` +
+                `Anonymous : ${settings.stripTracking ? 'yes' : 'no'}\n` +
+                `Cache     : ${cache.size}/${settings.cacheMax}`,
                 'info');
         });
     }
 
     // ------------------------------------------------------------------
-    // ATAJO Shift+D
+    // Shift+D SHORTCUT
     // ------------------------------------------------------------------
     document.addEventListener('keydown', (e) => {
         if (e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'd') {
@@ -485,6 +485,6 @@
     // INIT
     // ------------------------------------------------------------------
     initMenu();
-    console.log('[Mozhi Private Translator v2.0] Instancia:', settings.instance, '| Engine:', settings.engine);
+    console.log('[Mozhi Private Translator v2.0] Instance:', settings.instance, '| Engine:', settings.engine);
 
 })();

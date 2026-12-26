@@ -1,81 +1,82 @@
 # Mozhi Private Translator
 
-Userscript para Tampermonkey / Violentmonkey que traduce el texto seleccionado
-en cualquier página usando la API pública de Mozhi (`GET /api/translate`).
-Por defecto usa **DuckDuckGo** como motor y
-**MyMemory** como respaldo, con ofuscación opcional de datos personales y
-peticiones anónimas (sin cookies ni `Referer`).
+A Tampermonkey / Violentmonkey userscript that translates selected text on
+any web page using Mozhi's public API (`GET /api/translate`). By default it
+uses **DuckDuckGo** as the primary engine and **MyMemory** as the fallback,
+with optional personal data redaction and anonymous requests (no cookies or
+`Referer`).
 
-- **Archivo del userscript:** `mozhi-private-translator.user.js`
-- **Versión:** `2.0`
-- **Instancia por defecto:** `https://mozhi.pussthecat.org`
+- **Userscript file:** `mozhi-private-translator.user.js`
+- **Version:** `2.0`
+- **Default instance:** `https://mozhi.pussthecat.org`
 
-## Características
+## Features
 
-- Traduce la selección mediante el menú del gestor de userscripts o con el atajo `Shift + D`.
-- Motor principal configurable (`duckduckgo` por defecto) y motor de respaldo (`mymemory` por defecto).
-- Respuesta fallback automática ante errores HTTP, errores de red o timeout.
-- **Ofuscación reversible de datos personales** antes de enviar el texto:
-  - Correos electrónicos
-  - Direcciones IPv4
-  - Tarjetas de crédito (secuencias de 13 a 19 dígitos)
-  - IBAN
-  - Teléfonos internacionales (que empiezan por `+`)
-- **Modo anónimo:** con `stripTracking` activado, `GM_xmlhttpRequest` se envía con
-  `anonymous: true`, sin cookies ni `Referer`.
-- **Caché LRU en RAM** de 50 entradas por página (no persistente, no usa disco).
-- Panel de configuración integrado con prueba de conexión y restablecimiento de valores.
-- Toast reutilizable con botón de copiar y autocierre configurable (6 s por defecto).
-- No se ejecuta dentro de iframes (`@noframes` y comprobación de `window.top`).
-- Sin claves de API ni secretos de terceros: toda la configuración se guarda
-  localmente con `GM_getValue` / `GM_setValue`.
+- Translate the selection from the userscript manager menu or with `Shift + D`.
+- Configurable primary engine (`duckduckgo` by default) and fallback engine
+  (`mymemory` by default).
+- Automatic fallback on HTTP errors, network errors, or timeouts.
+- **Reversible personal data redaction** before sending the text:
+  - Email addresses
+  - IPv4 addresses
+  - Credit cards (13 to 19 digit sequences)
+  - IBANs
+  - International phone numbers (starting with `+`)
+- **Anonymous mode:** with `stripTracking` enabled, `GM_xmlhttpRequest` is sent
+  with `anonymous: true`, without cookies or `Referer`.
+- **In-memory LRU cache** of 50 entries per page (not persistent, does not use disk).
+- Built-in settings panel with connection test and defaults reset.
+- Reusable toast with a copy button and configurable auto-dismiss (6 s by default).
+- Does not run inside iframes (`@noframes` and `window.top` check).
+- No API keys or third-party secrets: all settings are stored locally with
+  `GM_getValue` / `GM_setValue`.
 
-## Instalación
+## Installation
 
-1. Instala [Tampermonkey](https://www.tampermonkey.net/) o
+1. Install [Tampermonkey](https://www.tampermonkey.net/) or
    [Violentmonkey](https://violentmonkey.github.io/).
-2. Abre la URL raw del userscript:
+2. Open the raw userscript URL:
    `https://raw.githubusercontent.com/Daskashk/Mozhi-Private-Translator-js/main/mozhi-private-translator.user.js`
-3. Acepta la instalación cuando el gestor lo solicite.
+3. Accept the installation when the extension prompts you.
 
-## Uso
+## Usage
 
-| Acción | Cómo |
+| Action | How |
 |---|---|
-| Traducir la selección | Selecciona texto → `Shift + D` o menú → **🌐 Traducir selección** |
-| Configurar Mozhi | Menú → **⚙️ Configurar Mozhi** |
-| Limpiar la caché en RAM | Menú → **🗑️ Limpiar caché** |
-| Ver la configuración activa | Menú → **📊 Info de configuración** |
+| Translate selection | Select text → `Shift + D` or menu → **🌐 Translate selection** |
+| Configure Mozhi | Menu → **⚙️ Configure Mozhi** |
+| Clear the in-memory cache | Menu → **🗑️ Clear cache** |
+| View active settings | Menu → **📊 Configuration info** |
 
-El atajo `Shift + D` se ignora cuando el foco está en un `input`, `textarea` o
-elemento editable. La traducción usa el motor principal configurado; el respaldo
-se aplica automáticamente si la petición falla.
+The `Shift + D` shortcut is ignored when focus is in an `input`, `textarea`, or
+editable element. Translation uses the configured primary engine; the fallback
+is applied automatically if the request fails.
 
-### Panel de configuración
+### Settings panel
 
-Desde **⚙️ Configurar Mozhi** se pueden editar estos campos:
+From **⚙️ Configure Mozhi** you can edit these fields:
 
-| Campo | Valor por defecto | Descripción |
+| Field | Default value | Description |
 |---|---|---|
-| Instancia Mozhi (base URL) | `https://mozhi.pussthecat.org` | URL base de la instancia |
-| Engine | `duckduckgo` | Motor principal (por ejemplo `duckduckgo`, `mymemory`, `google`) |
-| Engine de respaldo | `mymemory` | Motor usado si falla el principal (vacío = sin respaldo) |
-| Idioma origen | `auto` | `auto` detecta el idioma automáticamente |
-| Idioma destino | `es` | Código del idioma de destino |
-| Timeout (ms) | `15000` | Tiempo máximo de espera de la petición |
-| Ofuscar datos personales | activado | Sustituye emails, IPs, tarjetas, IBAN y teléfonos por tokens reversibles |
-| No enviar cookies ni Referer (anonymous) | activado | Activa el modo anónimo de `GM_xmlhttpRequest` |
+| Mozhi instance (base URL) | `https://mozhi.pussthecat.org` | Base URL of the instance |
+| Engine | `duckduckgo` | Primary engine (for example `duckduckgo`, `mymemory`, `google`) |
+| Fallback engine | `mymemory` | Engine used if the primary one fails (empty = no fallback) |
+| Source language | `auto` | `auto` detects the language automatically |
+| Target language | `es` | Target language code |
+| Timeout (ms) | `15000` | Maximum request wait time |
+| Redact personal data | enabled | Replaces emails, IPs, cards, IBANs, and phone numbers with reversible tokens |
+| Do not send cookies or Referer (anonymous) | enabled | Enables anonymous mode in `GM_xmlhttpRequest` |
 
-Botones del panel:
+Panel buttons:
 
-- **🧪 Probar:** lanza una petición de prueba con `text=hello` usando la
-  configuración del formulario (timeout máximo de 10 s) y muestra el resultado.
-- **↺ Reset:** guarda los valores por defecto y cierra el panel.
-- **Cancelar:** cierra el panel sin guardar.
-- **Guardar:** persiste los campos en el almacenamiento local del gestor de
-  userscripts y aplica los cambios.
+- **🧪 Test:** sends a test request with `text=hello` using the form settings
+  (maximum timeout of 10 s) and displays the result.
+- **↺ Reset:** saves the default values and closes the panel.
+- **Cancel:** closes the panel without saving.
+- **Save:** persists the fields in the userscript manager's local storage and
+  applies the changes.
 
-### Valores por defecto completos
+### Full default values
 
 ```js
 const DEFAULTS = {
@@ -92,60 +93,60 @@ const DEFAULTS = {
 };
 ```
 
-`toastDuration` y `cacheMax` no tienen campo en el panel: se cambian editando
-`DEFAULTS` en el propio archivo del userscript. El resto de ajustes se guarda
-con las claves de `GM_setValue` y se puede restaurar desde el botón **Reset**.
+`toastDuration` and `cacheMax` have no field in the panel: change them by
+editing `DEFAULTS` in the userscript file itself. All other settings are saved
+with `GM_setValue` keys and can be restored from the **Reset** button.
 
-## Cómo funciona la traducción
+## How translation works
 
-1. Se busca la selección en la caché en RAM. Si existe, se muestra directamente.
-2. Si la ofuscación está activa, el texto se sustituye por tokens invisibles
-   (`\u2063EM0\u2063`, `\u2063IP0\u2063`, etc.) antes de salir del navegador.
-3. Se cancela cualquier petición anterior en curso y se llama a:
+1. The selection is looked up in the in-memory cache. If found, it is shown directly.
+2. If redaction is enabled, the text is replaced with invisible tokens
+   (`\u2063EM0\u2063`, `\u2063IP0\u2063`, etc.) before leaving the browser.
+3. Any in-flight previous request is cancelled and a request is made to:
 
    ```
-   GET {instancia}/api/translate?engine={engine}&from={fromLang}&to={toLang}&text={texto}
+   GET {instance}/api/translate?engine={engine}&from={fromLang}&to={toLang}&text={text}
    ```
 
-   con cabecera `Accept: application/json` y, si `stripTracking` está activo,
-   `anonymous: true` (sin cookies ni `Referer`).
-4. Se lee el campo `translated-text` de la respuesta JSON (si es un array, se
-   unen las traducciones con saltos de línea).
-5. Se restauran los datos ofuscados en el resultado, se guarda en caché y se
-   muestra en el toast.
+   with the `Accept: application/json` header and, if `stripTracking` is
+   enabled, `anonymous: true` (no cookies or `Referer`).
+4. The `translated-text` field is read from the JSON response (if it is an
+   array, the translations are joined with line breaks).
+5. The redacted data is restored in the result, saved to the cache, and shown
+   in the toast.
 
 ### Fallback
 
-El motor de respaldo se intenta automáticamente cuando:
+The fallback engine is attempted automatically when:
 
-- La respuesta tiene un código HTTP distinto de 2xx.
-- Hay un error de red.
-- Se supera el timeout.
+- The response has an HTTP status outside the 2xx range.
+- There is a network error.
+- The timeout is exceeded.
 
-Solo se hace un reintento con el respaldo si `fallbackEngine` está definido y
-es distinto del motor usado en la petición actual. Una respuesta no JSON o una
-respuesta válida pero vacía muestran un aviso de error y **no** activan el
-respaldo.
+A retry with the fallback is only made if `fallbackEngine` is defined and
+differs from the engine used in the current request. A non-JSON response or a
+valid but empty response displays an error notice and does **not** trigger the
+fallback.
 
-## Privacidad
+## Privacy
 
-- El texto se envía a la instancia de Mozhi configurada; no se envían
-  cookies ni `Referer` cuando el modo anónimo está activo.
-- La ofuscación de datos personales es opcional y sustituye los patrones
-  detectados por tokens antes de construir la URL de la petición; al recibir la
-  traducción se restauran los valores originales localmente.
-- La caché vive solo en la memoria de la página: se pierde al recargar o cerrar
-  la pestaña y no se escribe en disco.
-- La configuración se guarda localmente en el gestor de userscripts.
-- La petición usa `GET`, por lo que el texto (ya ofuscado si está activado)
-  viaja en la query string de la URL.
+- The text is sent to the configured Mozhi instance; no cookies or `Referer`
+  are sent when anonymous mode is enabled.
+- Personal data redaction is optional and replaces detected patterns with
+  tokens before building the request URL; on receiving the translation, the
+  original values are restored locally.
+- The cache lives only in page memory: it is lost on reload or when the tab is
+  closed and is not written to disk.
+- Settings are stored locally in the userscript manager.
+- The request uses `GET`, so the text (redacted if enabled) travels in the URL
+  query string.
 
-## Notas
+## Notes
 
-- Para usar una instancia distinta de `mozhi.pussthecat.org`, añade su dominio a
-  la cabecera `@connect` del userscript; de lo contrario el gestor puede
-  bloquear la petición.
-- El script requiere los permisos `GM_registerMenuCommand`, `GM_xmlhttpRequest`,
-  `GM_setClipboard`, `GM_getValue` y `GM_setValue`.
-- El repositorio remoto es `Daskashk/Mozhi-Private-Translator-js`; la carpeta
-  local puede conservar cualquier nombre.
+- To use an instance other than `mozhi.pussthecat.org`, add its domain to the
+  `@connect` header of the userscript; otherwise the manager may block the
+  request.
+- The script requires the `GM_registerMenuCommand`, `GM_xmlhttpRequest`,
+  `GM_setClipboard`, `GM_getValue`, and `GM_setValue` permissions.
+- The remote repository is `Daskashk/Mozhi-Private-Translator-js`; the local
+  folder may keep any name.
